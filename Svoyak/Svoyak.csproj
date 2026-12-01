@@ -20,6 +20,8 @@
     <EmbeddedResource Include="$(SeedDatabasePath)"
                       LogicalName="Svoyak.SQLite_Svoyak.db"
                       Condition="'$(PublishSingleFile)' == 'true'" />
+    <Content Include="..\FlowerQuiz\*.jpg" Link="FlowerQuiz\%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\Svoyak.ico" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.13" />

@@ -22,10 +22,10 @@ public partial class MainWindow
     private void RenderBoard(Game game)
     {
         BoardTitle.Text = $"{game.Title}   Сыграно {session.PlayedQuestions.Count} из {game.Topics.Sum(topic => topic.Questions.Count)}";
-        QuestionBoard.Reset(BoardCells, game.Topics, headerHeight: 44, questionHeight: 60);
-        for (int column = 0; column < game.Topics.Count; column++)
+        QuestionBoard.Reset(BoardCells, game.Topics, topicWidth: 220, questionMinWidth: 80, rowHeight: 60);
+        for (int row = 0; row < game.Topics.Count; row++)
         {
-            var topic = game.Topics[column];
+            var topic = game.Topics[row];
             var header = new Border
             {
                 Background = (Brush)FindResource("AccentBrush"),
@@ -35,16 +35,18 @@ public partial class MainWindow
                 Child = new TextBlock
                 {
                     Text = topic.Title,
+                    TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = TextAlignment.Center,
                     Foreground = Brushes.White,
                     FontWeight = FontWeights.Bold,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 }
             };
-            QuestionBoard.AddCell(BoardCells, header, column, 0);
-            for (int row = 0; row < topic.Questions.Count; row++)
+            QuestionBoard.AddCell(BoardCells, header, 0, row);
+            for (int column = 0; column < topic.Questions.Count; column++)
             {
-                var question = topic.Questions[row];
+                var question = topic.Questions[column];
                 var button = ActionButton(question.Points.ToString(), () => OpenQuestion(topic, question));
                 button.Margin = new Thickness(0, 0, 5, 5);
                 button.VerticalAlignment = VerticalAlignment.Stretch;
@@ -52,7 +54,7 @@ public partial class MainWindow
                 button.FontWeight = FontWeights.Bold;
                 button.Foreground = (Brush)FindResource("AccentBrush");
                 button.IsEnabled = !session.PlayedQuestions.Contains(question.Id);
-                QuestionBoard.AddCell(BoardCells, button, column, row + 1);
+                QuestionBoard.AddCell(BoardCells, button, column + 1, row);
             }
         }
     }

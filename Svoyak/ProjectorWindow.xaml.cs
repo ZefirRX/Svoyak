@@ -82,17 +82,17 @@ public partial class ProjectorWindow : Window
 
     private void RenderBoard(Game game, IReadOnlySet<int>? playedQuestions)
     {
-        QuestionBoard.Reset(AudienceBoard, game.Topics, headerHeight: 56, questionHeight: 88);
+        QuestionBoard.Reset(AudienceBoard, game.Topics, topicWidth: 260, questionMinWidth: 112, rowHeight: 88);
 
-        for (int column = 0; column < game.Topics.Count; column++)
+        for (int row = 0; row < game.Topics.Count; row++)
         {
-            var topic = game.Topics[column];
-            AddBoardCell(topic.Title, column, 0, isHeader: true);
-            for (int row = 0; row < topic.Questions.Count; row++)
+            var topic = game.Topics[row];
+            AddBoardCell(topic.Title, 0, row, isHeader: true);
+            for (int column = 0; column < topic.Questions.Count; column++)
             {
-                var question = topic.Questions[row];
+                var question = topic.Questions[column];
                 bool played = playedQuestions?.Contains(question.Id) == true;
-                AddBoardCell(question.Points.ToString(), column, row + 1, isPlayed: played);
+                AddBoardCell(question.Points.ToString(), column + 1, row, isPlayed: played);
             }
         }
     }
@@ -103,6 +103,7 @@ public partial class ProjectorWindow : Window
         {
             Text = text,
             FontSize = isHeader ? 15 : 38,
+            TextWrapping = isHeader ? TextWrapping.Wrap : TextWrapping.NoWrap,
             FontWeight = FontWeights.Bold,
             Foreground = isHeader ? Brushes.White : (Brush)FindResource("AccentBrush"),
             HorizontalAlignment = HorizontalAlignment.Center,

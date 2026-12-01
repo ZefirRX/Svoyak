@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.EntityFrameworkCore;
 
 namespace Svoyak;
@@ -8,11 +9,22 @@ public sealed class GameRepository(string? databasePath = null)
     public List<Game> LoadGames()
     {
         using var database = new QuizDb(databasePath);
-        return database.Games.AsNoTracking()
+        var games = database.Games.AsNoTracking()
             .Include(game => game.Topics.OrderBy(topic => topic.Id))
             .ThenInclude(topic => topic.Questions.OrderBy(question => question.Id))
             .OrderBy(game => game.Title).ToList();
+
+        var mediaDirectory = GetMediaDirectory(database);
+        foreach (var question in games.SelectMany(game => game.Topics).SelectMany(topic => topic.Questions))
+        {
+            if (question.MediaPath is { Length: > 0 } path && !Path.IsPathRooted(path))
+                question.MediaPath = Path.GetFullPath(path, mediaDirectory);
+        }
+        return games;
     }
+
+    private static string GetMediaDirectory(QuizDb database) =>
+        Path.GetDirectoryName(Path.GetFullPath(database.Database.GetDbConnection().DataSource))!;
 
     public void Save(Game game)
     {
@@ -34,6 +46,8 @@ public sealed class GameRepository(string? databasePath = null)
         }
 
         // The editor works on a detached graph; question IDs are reassigned on save.
+        var mediaDirectory = GetMediaDirectory(database);
+        var originalMediaPaths = new List<(Question Question, string Path)>();
         foreach (var topic in game.Topics)
         {
             topic.Id = 0;
@@ -42,10 +56,28 @@ public sealed class GameRepository(string? databasePath = null)
             {
                 question.Id = 0;
                 question.TopicId = 0;
+                if (question.MediaPath is { Length: > 0 } path && Path.IsPathFullyQualified(path))
+                {
+                    var relativePath = Path.GetRelativePath(mediaDirectory, path);
+                    if (!Path.IsPathRooted(relativePath) && relativePath != ".."
+                        && !relativePath.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                    {
+                        originalMediaPaths.Add((question, path));
+                        question.MediaPath = relativePath;
+                    }
+                }
             }
         }
-        database.SaveChanges();
-        transaction.Commit();
+        try
+        {
+            database.SaveChanges();
+            transaction.Commit();
+        }
+        finally
+        {
+            foreach (var (question, path) in originalMediaPaths)
+                question.MediaPath = path;
+        }
     }
 
     public void Delete(int gameId)
